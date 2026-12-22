@@ -1,0 +1,72 @@
+# Mistral 5 Flash 422B-A24B (EXLR8 2-bit) on one DGX Spark: `docker compose up -d --wait` downloads the pinned weights
+# (about 115 GiB, first run only) and returns once Tessera's OpenAI-compatible API on :8888 answers.
+# Settings: see .env.example.
+name: mistral-5-flash
+
+x-image: &image ${TESSERA_IMAGE:-ghcr.io/kindlingai/tessera:sha-1f8ade81038a@sha256:1814a44d75a16255dd694e614e1c173a73f2580ce5d6e1b20bfa76bb14ca2ca6}
+
+x-pins: &pins
+  MODEL_ID: ${MODEL_ID:-kindlingai/mistral-5-flash-422b-exlr8}
+  MODEL_REVISION: ${MODEL_REVISION:-9c3ccac776393a250c2d031adbfe8fb901bacee0}
+  MANIFEST: ${MANIFEST:-k2}
+
+services:
+  # One-shot: the shared files and the expert width of MANIFEST, checked once against the release's SHA256SUMS.
+  # Resumable, and a quick no-op when everything is there.
+  download:
+    image: ${UV_IMAGE:-ghcr.io/astral-sh/uv:python3.12-bookworm@sha256:85d4cb1afa769a7338e095b927bee941cf5ec92266c7424b3f6c0f2748567248}
+    entrypoint: ["bash", "/download.sh"]
+    environment:
+      <<: *pins
+      HF_TOKEN: ${HF_TOKEN:-}
+      # Xet's downloader keeps tens of GB in RAM on this box and stalls next to a loaded model.
+      HF_HUB_DISABLE_XET: "1"
+    volumes:
+      - ./tools/download.sh:/download.sh:ro
+      - ${HF_CACHE:-~/.cache/huggingface}:/root/.cache/huggingface
+    healthcheck: {disable: true}
+
+  mistral:
+    image: *image
+    entrypoint: ["bash", "/serve.sh"]
+    container_name: mistral-5-flash
+    restart: ${RESTART:-no}
+    depends_on:
+      download:
+        condition: service_completed_successfully
+    gpus: all
+    network_mode: host
+    ipc: host
+    init: true
+    ulimits:
+      memlock: -1
+      core: 0
+    # Under memory pressure the kernel ends the engine before sshd or Hermes.
+    oom_score_adj: 1000
+    environment:
+      <<: *pins
+      SERVED_NAME: ${SERVED_NAME:-mistral-5-flash}
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8888}
+      API_KEY: ${API_KEY:-}
+      CONTEXT: ${CONTEXT:-262144}
+      PARALLEL: ${PARALLEL:-4}
+      ENABLE_THINKING: ${ENABLE_THINKING:-1}
+      MTP: ${MTP:-3}
+      WEIGHT_DTYPE: ${WEIGHT_DTYPE:-mxfp8}
+      HEAD_DTYPE: ${HEAD_DTYPE:-int4_g32}
+      SHAPES: ${SHAPES:-}
+      TUNE: ${TUNE:-0}
+      TESSERA_NO_P2P: "1"
+    volumes:
+      - ./tools/serve.sh:/serve.sh:ro
+      - ./recipe:/recipe:ro
+      - ${HF_CACHE:-~/.cache/huggingface}:/root/.cache/huggingface:ro
+      - ${KERNEL_CACHE:-~/.cache/mistral-5-flash}:/root/.cache/tessera
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/${PORT:-8888}; printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r s <&3; [[ $$s == 'HTTP/1.1 200'* ]]"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15m
+      start_interval: 5s

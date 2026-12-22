@@ -1,0 +1,22 @@
+# Tessera recipe for one DGX Spark. serve.sh adds the flags that come from .env; what is fixed lives here.
+name = "mistral-5-flash-1x-spark"
+about = "Mistral 5 Flash 422B-A24B EXLR8 on one DGX Spark (GB10, sm_121)"
+
+[weights]
+hf = "kindlingai/mistral-5-flash-422b-exlr8@9c3ccac776393a250c2d031adbfe8fb901bacee0"
+
+[serve]
+task = "generate"
+kv_dtype = "fp8"          # the model's own KV format (params.json: fp8_kv_cache)
+kv_keep = "all"
+no_host_embed = true
+reads = "direct"
+reuse_prefix = true
+guided = true
+sampling_defaults = "model"
+
+# The release has no generation_config.json; these are Mistral's recommended values.
+[config."generation_config.json"]
+temperature = 1.0
+top_p = 1.0
+min_p = 0.005
