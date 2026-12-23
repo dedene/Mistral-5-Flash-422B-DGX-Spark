@@ -58,7 +58,9 @@ No errored samples, no answer hit the token cap.
 - Speed: 23.7 tok/s weighted, 52.6 for 4 streams, prefill 1,176 at 27K, 4.4 agent-loop steps per minute (Hibana 15.4). With
   `WEIGHT_DTYPE=int4_g32` (lossy, quality not benched): 28.7, 61.2, 1,039.
 - Free memory went down to 3.0 GB during the run. Nothing else fits next to it.
-- Not run: Dutch tool calling, IFEval Dutch, flembench, office-nl.
+- Dutch (same settings, 10:09-16:18): tool calling 68.0 (63-72, n=400; Muse 74.5, Hibana 66.2); IFEval Dutch 81.9 (78-85,
+  n=524; Muse 81.9, Nano 79.4, Hibana 55.2), 5 h 32 min, ~2,150 tokens per answer, 10 of 524 hit the 32,768-token cap.
+- Not run: flembench, office-nl.
 
 ## Constraints
 
