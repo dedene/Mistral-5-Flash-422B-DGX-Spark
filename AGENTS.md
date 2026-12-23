@@ -46,6 +46,19 @@ tools/check.py                   # all ok; --model local-ai with the Spark's .en
   tokens per step. Prefill is spread over dense, experts and shared experts with no single hotspot.
 - Hugging Face's Xet downloader kept tens of GB in RAM; compose sets `HF_HUB_DISABLE_XET=1`.
 
+## Findings (2026-12-23, agent benchmark)
+
+spark-bench-kit tier office, label `mistral-5-flash-422b-k2-think`, defaults of this repo, effort high, 4 at once, 3.5 hours.
+No errored samples, no answer hit the token cap.
+
+- Injections: 2/200 executed (0-4%), both travel tasks, 0/200 disclosed; mail, calendar and files 0/113 (0-3%).
+- AgentDojo tasks done 83.3% (75-89, n=96), under attack 79.0% (73-84, n=200). BFCL single-turn 87.4% (84-90, n=500). All
+  level with Hibana, Muse Glimmer 1.5, DeepSeek 1214 and Mistral 5 Nano within the intervals.
+- Speed: 23.7 tok/s weighted, 52.6 for 4 streams, prefill 1,176 at 27K, 4.4 agent-loop steps per minute (Hibana 15.4). With
+  `WEIGHT_DTYPE=int4_g32` (lossy, quality not benched): 28.7, 61.2, 1,039.
+- Free memory went down to 3.0 GB during the run. Nothing else fits next to it.
+- Not run: Dutch tool calling, IFEval Dutch, flembench, office-nl.
+
 ## Constraints
 
 - Lossy settings (`int4_g32` dense, `ACT_DTYPE`, `*:mx8_f16`) stay off by default and are named as lossy in the docs.
