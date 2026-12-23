@@ -20,3 +20,14 @@ sampling_defaults = "model"
 temperature = 1.0
 top_p = 1.0
 min_p = 0.005
+
+# Kernel settings for sm_121. All of these keep the math as it is; the lossy ones stay in SHAPES, by name.
+[lower]
+shape = [
+  # Kindling's own 2x and 4x Spark overlay for this model.
+  ["spec:depth_probe", 0],
+  ["spec:batch_depth", 2],
+  ["cuda_l2_persist:mib,rows=1..16,chip=sm_121", 12],
+  ["fast_mm_int4:min_blocks,rows=1..16,chip=sm_121", 6],
+  ["fast_mm_int4:evict,rows=1..4,chip=sm_121", 1],
+]

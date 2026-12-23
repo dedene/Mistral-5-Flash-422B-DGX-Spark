@@ -1,9 +1,9 @@
 # Mistral 5 Flash 422B-A24B (EXLR8 2-bit) on one DGX Spark: `docker compose up -d --wait` downloads the pinned weights
-# (about 115 GiB, first run only) and returns once Tessera's OpenAI-compatible API on :8888 answers.
+# (113 GiB, first run only) and returns once Tessera's OpenAI-compatible API on :8888 answers.
 # Settings: see .env.example.
 name: mistral-5-flash
 
-x-image: &image ${TESSERA_IMAGE:-ghcr.io/kindlingai/tessera:sha-1f8ade81038a@sha256:1814a44d75a16255dd694e614e1c173a73f2580ce5d6e1b20bfa76bb14ca2ca6}
+x-image: &image ${TESSERA_IMAGE:-ghcr.io/kindlingai/tessera:sha-b39072b8b953@sha256:f2becf8d60e445625ae2d1889d00025b9e519305417190e7eea5f2ff7cc69a3d}
 
 x-pins: &pins
   MODEL_ID: ${MODEL_ID:-kindlingai/mistral-5-flash-422b-exlr8}
@@ -51,10 +51,12 @@ services:
       API_KEY: ${API_KEY:-}
       CONTEXT: ${CONTEXT:-262144}
       PARALLEL: ${PARALLEL:-4}
+      PREFILL_ROWS: ${PREFILL_ROWS:-2048}
       ENABLE_THINKING: ${ENABLE_THINKING:-1}
       MTP: ${MTP:-3}
-      WEIGHT_DTYPE: ${WEIGHT_DTYPE:-mxfp8}
+      WEIGHT_DTYPE: ${WEIGHT_DTYPE:-ec_mxfp8}
       HEAD_DTYPE: ${HEAD_DTYPE:-int4_g32}
+      ACT_DTYPE: ${ACT_DTYPE:-}
       SHAPES: ${SHAPES:-}
       TUNE: ${TUNE:-0}
       TESSERA_NO_P2P: "1"
